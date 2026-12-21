@@ -2,19 +2,6 @@
 #include <vector>
 #include <queue>
 
-struct info
-{
-    int index;
-    int cost;
-    
-    info(int i, int c) : index(i), cost(c) {}
-    
-    bool operator<(const info& other) const
-    {
-        return cost > other.cost;
-    }
-};
-
 struct edge
 {
     int dest;
@@ -41,6 +28,8 @@ void dijkstra(const std::vector<std::vector<edge>>& adj, std::vector<int>& dists
         auto [node, cost] = pq.top();
         pq.pop();
         
+        if (cost > dists[node]) continue;
+        
         for (const auto& [dest, weight] : adj[node])
         {
             if (dists[dest] > cost + weight)
@@ -52,15 +41,20 @@ void dijkstra(const std::vector<std::vector<edge>>& adj, std::vector<int>& dists
     }
 }
 
-int find_available_cheapest(std::priority_queue<info>& pq, const std::vector<int>& dists)
+int find_cheapest(const std::vector<int>& price, const std::vector<int>& dists)
 {
-    int cheapest;
-    do
+    int cheapest = -1;
+    for (int i = 1; i < price.size(); ++i)
     {
-        cheapest = pq.top().index;
-        pq.pop();
+        if (price[i] == 0 || dists[i] == INF)
+        {
+            continue;
+        }
+        if (cheapest == -1 || price[i] < price[cheapest])
+        {
+            cheapest = i;
+        }
     }
-    while (dists[cheapest] == INF);
     
     return cheapest;
 }
@@ -70,23 +64,17 @@ int main()
     int N, M;
     std::cin >> N >> M;
     
-    std::priority_queue<info> store;
-    std::priority_queue<info> cafe;
+    std::vector<int> store(N + 1);
+    std::vector<int> cafe(N + 1);
     
-    for (int i = 0; i < N; ++i)
+    for (int i = 1; i < N + 1; ++i)
     {
-        int c;
-        std::cin >> c;
-        if (c == 0) c = INF + 1;
-        store.emplace(i + 1, c);
+        std::cin >> store[i];
     }
     
-    for (int i = 0; i < N; ++i)
+    for (int i = 1; i < N + 1; ++i)
     {
-        int c;
-        std::cin >> c;
-        if (c == 0) c = INF + 1;
-        cafe.emplace(i + 1, c);
+        std::cin >> cafe[i];
     }
     
     std::vector<std::vector<edge>> adj(N + 1);
@@ -103,8 +91,8 @@ int main()
     
     dijkstra(adj, dists_from_home, 1);
     
-    int cheapest_store = find_available_cheapest(store, dists_from_home);
-    int cheapest_cafe = find_available_cheapest(cafe, dists_from_home);
+    int cheapest_store = find_cheapest(store, dists_from_home);
+    int cheapest_cafe = find_cheapest(cafe, dists_from_home);
     
     dijkstra(adj, dists_from_cheapest, cheapest_store);
     
